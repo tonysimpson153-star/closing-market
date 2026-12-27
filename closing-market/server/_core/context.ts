@@ -3,6 +3,7 @@ import type { User } from "../../drizzle/schema";
 import jwt from "jsonwebtoken";
 import { getUserById } from "../db";
 import { ENV } from "./env";
+import { sdk } from "./sdk";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
@@ -27,8 +28,18 @@ export async function createContext(opts: CreateExpressContextOptions): Promise<
       }
     }
   } catch {
-    // 토큰이 없거나 유효하지 않은 경우 - 공개 API는 user=null로 처리
-    user = null;
+    // 커스텀 JWT가 아니면 아래의 세션 쿠키 인증으로 시도합니다.
+  }
+
+  if (!user) {
+    try {
+      const cookieUser = await sdk.authenticateRequest(opts.req);
+      if (!cookieUser.deletedAt && !cookieUser.suspendedAt) {
+        user = cookieUser;
+      }
+    } catch {
+      // 토큰·쿠키가 없거나 유효하지 않은 경우 공개 API는 user=null로 처리
+    }
   }
 
   return {

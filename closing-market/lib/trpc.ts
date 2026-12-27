@@ -3,9 +3,7 @@ import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import type { AppRouter } from "@/server/routers";
 import { getApiBaseUrl } from "@/constants/oauth";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const TOKEN_KEY = "closing_market_token";
+import { getSessionToken } from "@/lib/_core/auth";
 
 /**
  * tRPC React client for type-safe API calls.
@@ -29,7 +27,7 @@ export function createTRPCClient() {
         transformer: superjson,
         async headers() {
           try {
-            const token = await AsyncStorage.getItem(TOKEN_KEY);
+            const token = await getSessionToken();
             return token ? { Authorization: `Bearer ${token}` } : {};
           } catch {
             return {};
